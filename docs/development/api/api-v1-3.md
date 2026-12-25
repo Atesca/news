@@ -291,6 +291,7 @@ The following attributes are **not sanitized** meaning: including them in your w
       "url": "http://feeds.feedburner.com/oatmealfeed",
       "title": "The Oatmeal - Comics, Quizzes, & Stories",
       "faviconLink": "http://theoatmeal.com/favicon.ico",
+      "items": [], // always empty, use GET /items to get the items of a feed
       "added": 1367063790,
       "nextUpdateTime": 2071387335,
       "folderId": 4,
@@ -344,7 +345,7 @@ Creates a new feed and returns the feed
       "added": 1367063790,
       "nextUpdateTime": 2071387335,
       "folderId": 4,
-      "unreadCount": 9,
+      "unreadCount": null, // not counted yet, use GET /feeds to get the number
       "ordering": 0, // 0 means no special ordering, 1 means oldest first, 2 newest first, new in 5.1.0
       "link": "http://theoatmeal.com/",
       "pinned": true // if a feed should be sorted before other feeds, added in 6.0.3
@@ -506,7 +507,7 @@ The following attributes are **not sanitized** meaning: including them in your w
 | Name             | Default | Types        |
 |------------------|---------|--------------|
 | author           | null    | string\|null |
-| body             |         | string\|null |
+| body             |         | string       |
 | contentHash      |         | string\|null |
 | enclosureLink    |         | string\|null |
 | enclosureMime    |         | string\|null |
