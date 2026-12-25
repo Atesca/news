@@ -45,7 +45,7 @@ class UpdatedItemsResponse
         // read-only transaction below would reject.
         $sharerNames = [];
         foreach ($this->mapper->findUpdatedSharers($userId, $updatedSince) as $sharer) {
-            $sharerNames[$sharer] = $this->userManager->getDisplayName($sharer);
+            $sharerNames[$sharer] = $this->userManager->get($sharer)?->getDisplayName();
         }
         $stream = $this->createSpool();
         if ($stream === false) {

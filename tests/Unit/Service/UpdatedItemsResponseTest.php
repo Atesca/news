@@ -14,6 +14,7 @@ use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 
@@ -142,9 +143,11 @@ class UpdatedItemsResponseTest extends TestCase
         $this->mapper->expects($this->once())->method('findUpdatedSharers')
             ->with('alice', 123)->willReturn(['bob', 'gone']);
         $this->mapper->method('findUpdatedBatch')->willReturn([$shared, $deletedSharer, $this->item(1)]);
-        $this->userManager->method('getDisplayName')->willReturnCallback(function ($uid) {
+        $bob = $this->createMock(IUser::class);
+        $bob->method('getDisplayName')->willReturn('Bob B.');
+        $this->userManager->method('get')->willReturnCallback(function ($uid) use ($bob) {
             $this->events[] = "name $uid";
-            return $uid === 'bob' ? 'Bob B.' : null;
+            return $uid === 'bob' ? $bob : null;
         });
 
         $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
