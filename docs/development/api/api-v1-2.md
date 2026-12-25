@@ -427,6 +427,7 @@ The following attributes are **not sanitized** meaning: including them in your w
 
 * **title**
 * **author**
+* **sharedByDisplayName**
 * **url**
 * **enclosureMime**
 * **enclosureLink**
@@ -453,6 +454,8 @@ The following attributes are **not sanitized** meaning: including them in your w
 | mediaThumbnail   |         | string\|null |
 | pubDate          |         | int\|null    |
 | rtl              | false   | bool         |
+| sharedBy         |         | string\|null |
+| sharedByDisplayName |      | string\|null |
 | starred          | false   | bool         |
 | title            |         | string\|null |
 | unread           | false   | bool         |
@@ -503,6 +506,8 @@ The following attributes are **not sanitized** meaning: including them in your w
       "starred": false,
       "filtered": false,
       "rtl": false, // new in 6.0.2
+      "sharedBy": null, // ID of the user who shared the item with you, null if it was not shared
+      "sharedByDisplayName": null, // null if the item was not shared or the user no longer exists
       "lastModified": 1367273003,
       "fingerprint": "0123456789abcdef0123456789abcdef", // new in 8.4.0 MD5 hash over title, URL, body and enclosure link. Same fingerprint means same item and it's advised to locally mark the other one read as well and filter out duplicates in folder and all articles view
       "contentHash": "08ffbcf94bd95a1faa6e9e799cc29054"
@@ -588,6 +593,8 @@ This is used to stay up to date.
       "starred": false,
       "filtered": false,
       "rtl": false,
+      "sharedBy": null,
+      "sharedByDisplayName": null,
       "lastModified": 1367273003,
       "fingerprint": "0123456789abcdef0123456789abcdef", // new in 8.4.0 MD5 hash over title, URL, body and enclosure link. Same fingerprint means same item and it's advised to locally mark the other one read as well and filter out duplicates in folder and all articles view
       "contentHash": "08ffbcf94bd95a1faa6e9e799cc29054"

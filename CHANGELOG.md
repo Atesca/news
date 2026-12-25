@@ -6,6 +6,7 @@ You can also check [on GitHub](https://github.com/nextcloud/news/releases), the 
 
 # Unreleased
 ### Added
+- Return `sharedBy` and `sharedByDisplayName` of an item in the API v1-2 and v1-3
 
 ### Changed
 

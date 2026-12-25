@@ -696,6 +696,8 @@ class Item extends Entity implements IAPI, \JsonSerializable
             'filtered' => $this->isFiltered(),
             'lastModified' => $this->cropApiLastModified(),
             'rtl' => $this->getRtl(),
+            'sharedBy' => $this->getSharedBy(),
+            'sharedByDisplayName' => $this->getSharedByDisplayName(),
             'fingerprint' => $this->getFingerprint(),
             'contentHash' => $this->getContentHash()
         ];

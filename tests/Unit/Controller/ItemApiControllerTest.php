@@ -17,6 +17,7 @@ namespace OCA\News\Tests\Unit\Controller;
 
 use OCA\News\Controller\ItemApiController;
 use OCA\News\Service\ItemServiceV2;
+use OCA\News\Service\ShareService;
 use OCA\News\Service\UpdatedItemsResponse;
 use OCP\AppFramework\Http\StreamResponse;
 use \OCP\AppFramework\Http;
@@ -36,6 +37,7 @@ class ItemApiControllerTest extends TestCase
      */
     private $itemService;
     private $updatedItemsResponse;
+    private $shareService;
     /**
      * @var IUserSession|\PHPUnit\Framework\MockObject\MockObject
      */
@@ -75,11 +77,19 @@ class ItemApiControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
         $this->updatedItemsResponse = $this->createMock(UpdatedItemsResponse::class);
+        $this->shareService = $this->createMock(ShareService::class);
+        $this->shareService->method('mapSharedByDisplayNames')->willReturnCallback(function (array $items) {
+            foreach ($items as $item) {
+                $item->setSharedByDisplayName($item->getSharedBy() === null ? null : 'Mr. Sender');
+            }
+            return $items;
+        });
         $this->class = new ItemApiController(
             $this->request,
             $this->userSession,
             $this->itemService,
-            $this->updatedItemsResponse
+            $this->updatedItemsResponse,
+            $this->shareService
         );
         $this->msg = 'hi';
     }
@@ -101,6 +111,24 @@ class ItemApiControllerTest extends TestCase
         $response = $this->class->index(0, 2, true, 30, 20, true);
 
         $this->assertEquals(['items' => [$item->toApi()]], $response->getData());
+    }
+
+
+    public function testIndexReturnsSharer()
+    {
+        $item = new Item();
+        $item->setId(5);
+        $item->setGuid('guid');
+        $item->setGuidHash('guidhash');
+        $item->setFeedId(123);
+        $item->setSharedBy('sender');
+
+        $this->itemService->method('findAllWithFilters')->willReturn([$item]);
+
+        $result = $this->class->index()->getData()['items'][0];
+
+        $this->assertSame('sender', $result['sharedBy']);
+        $this->assertSame('Mr. Sender', $result['sharedByDisplayName']);
     }
 
 

@@ -13,13 +13,15 @@ use OCA\News\Service\Exceptions\ServiceValidationException;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use OCP\IUserManager;
 
 class UpdatedItemsResponse
 {
     public function __construct(
         private ItemMapperV2 $mapper,
         private IDBConnection $db,
-        private IRequest $request
+        private IRequest $request,
+        private IUserManager $userManager
     ) {
     }
 
@@ -38,6 +40,12 @@ class UpdatedItemsResponse
         ];
         if (!in_array($provider, $providers, true) || $this->db->inTransaction()) {
             throw new \RuntimeException('News sync requires its own database snapshot');
+        }
+        // Looking up a user may write to the database (e.g. LDAP), which the
+        // read-only transaction below would reject.
+        $sharerNames = [];
+        foreach ($this->mapper->findUpdatedSharers($userId, $updatedSince) as $sharer) {
+            $sharerNames[$sharer] = $this->userManager->getDisplayName($sharer);
         }
         $stream = $this->createSpool();
         if ($stream === false) {
@@ -67,6 +75,7 @@ class UpdatedItemsResponse
                     if ($beforeId !== null && $itemId >= $beforeId) {
                         throw new \RuntimeException('News sync cursor did not advance');
                     }
+                    $item->setSharedByDisplayName($sharerNames[$item->getSharedBy() ?? ''] ?? null);
                     // Match Nextcloud JSONResponse flags and depth exactly.
                     $encoded = json_encode($item->toAPI(), JSON_HEX_TAG | JSON_THROW_ON_ERROR, 2048);
                     $this->writeAll($stream, ($first ? '' : ',') . $encoded);

@@ -14,6 +14,7 @@ use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 
 class UpdatedItemsResponseTest extends TestCase
@@ -22,12 +23,14 @@ class UpdatedItemsResponseTest extends TestCase
     private $mapper;
     private $events;
     private $request;
+    private $userManager;
 
     protected function setUp(): void
     {
         $this->db = $this->createMock(IDBConnection::class);
         $this->mapper = $this->createMock(ItemMapperV2::class);
         $this->request = $this->createMock(IRequest::class);
+        $this->userManager = $this->createMock(IUserManager::class);
         $this->events = [];
         $this->db->method('inTransaction')->willReturn(false);
         $this->db->method('executeStatement')->willReturnCallback(function ($sql) {
@@ -103,7 +106,7 @@ class UpdatedItemsResponseTest extends TestCase
                 return array_slice($items, 100 * $pages++, 100);
             }
         );
-        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request))
+        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
             ->createResponse('alice', 3, 0, 123);
         $expected = json_encode(['items' => array_map(fn ($item) => $item->toAPI(), $items)], JSON_HEX_TAG, 2048);
         $this->assertSame($expected, $this->body($response));
@@ -124,9 +127,33 @@ class UpdatedItemsResponseTest extends TestCase
     {
         $this->db->method('getDatabaseProvider')->willReturn('postgres');
         $this->mapper->expects($this->once())->method('findUpdatedBatch')->willReturn([]);
-        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request))
+        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
             ->createResponse('alice', 3, 0, 123);
         $this->assertSame('{"items":[]}', $this->body($response));
+    }
+
+    public function testSharerNamesAreResolvedBeforeTheTransaction(): void
+    {
+        $this->db->method('getDatabaseProvider')->willReturn('postgres');
+        $shared = $this->item(3);
+        $shared->setSharedBy('bob');
+        $deletedSharer = $this->item(2);
+        $deletedSharer->setSharedBy('gone');
+        $this->mapper->expects($this->once())->method('findUpdatedSharers')
+            ->with('alice', 123)->willReturn(['bob', 'gone']);
+        $this->mapper->method('findUpdatedBatch')->willReturn([$shared, $deletedSharer, $this->item(1)]);
+        $this->userManager->method('getDisplayName')->willReturnCallback(function ($uid) {
+            $this->events[] = "name $uid";
+            return $uid === 'bob' ? 'Bob B.' : null;
+        });
+
+        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
+            ->createResponse('alice', 3, 0, 123);
+        $items = json_decode($this->body($response), true)['items'];
+
+        $this->assertSame(['bob', 'gone', null], array_column($items, 'sharedBy'));
+        $this->assertSame(['Bob B.', null, null], array_column($items, 'sharedByDisplayName'));
+        $this->assertSame(['name bob', 'name gone', 'begin', 'isolation', 'commit'], $this->events);
     }
 
     /** @dataProvider gzipEncodings */
@@ -137,7 +164,7 @@ class UpdatedItemsResponseTest extends TestCase
         $item = $this->item(1);
         $this->mapper->method('findUpdatedBatch')->willReturnOnConsecutiveCalls([$item], []);
 
-        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request))
+        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
             ->createResponse('alice', 3, 0, 123);
         $compressed = $this->rawBody($response);
         $expected = json_encode(['items' => [$item->toAPI()]], JSON_HEX_TAG, 2048);
@@ -165,7 +192,7 @@ class UpdatedItemsResponseTest extends TestCase
             ->willReturn('br, gzip;q=0');
         $this->mapper->method('findUpdatedBatch')->willReturn([]);
 
-        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request))
+        $response = (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
             ->createResponse('alice', 3, 0, 123);
 
         $this->assertSame('{"items":[]}', $this->body($response));
@@ -183,7 +210,7 @@ class UpdatedItemsResponseTest extends TestCase
         $source = tmpfile();
         $compressed = fopen('php://memory', 'r');
         $service = $this->getMockBuilder(UpdatedItemsResponse::class)
-            ->setConstructorArgs([$this->mapper, $this->db, $this->request])
+            ->setConstructorArgs([$this->mapper, $this->db, $this->request, $this->userManager])
             ->onlyMethods(['createSpool'])
             ->getMock();
         $service->expects($this->exactly(2))->method('createSpool')
@@ -208,7 +235,7 @@ class UpdatedItemsResponseTest extends TestCase
         $this->db->expects($this->once())->method('rollBack');
         $stream = $failure === 'write' ? fopen('php://memory', 'r') : tmpfile();
         $service = $this->getMockBuilder(UpdatedItemsResponse::class)
-            ->setConstructorArgs([$this->mapper, $this->db, $this->request])
+            ->setConstructorArgs([$this->mapper, $this->db, $this->request, $this->userManager])
             ->onlyMethods(['createSpool'])
             ->getMock();
         $service->method('createSpool')->willReturn($stream);
@@ -241,7 +268,7 @@ class UpdatedItemsResponseTest extends TestCase
         $this->db->method('getDatabaseProvider')->willReturn('postgres');
         $this->db->expects($this->never())->method('beginTransaction');
         $service = $this->getMockBuilder(UpdatedItemsResponse::class)
-            ->setConstructorArgs([$this->mapper, $this->db, $this->request])
+            ->setConstructorArgs([$this->mapper, $this->db, $this->request, $this->userManager])
             ->onlyMethods(['createSpool'])
             ->getMock();
         $service->method('createSpool')->willReturn(false);
@@ -260,7 +287,7 @@ class UpdatedItemsResponseTest extends TestCase
         $this->mapper->method('findUpdatedBatch')->willReturn([]);
         $stream = tmpfile();
         $service = $this->getMockBuilder(UpdatedItemsResponse::class)
-            ->setConstructorArgs([$this->mapper, $db, $this->request])
+            ->setConstructorArgs([$this->mapper, $db, $this->request, $this->userManager])
             ->onlyMethods(['createSpool'])
             ->getMock();
         $service->method('createSpool')->willReturn($stream);
@@ -283,14 +310,14 @@ class UpdatedItemsResponseTest extends TestCase
         $db->expects($this->never())->method('commit');
         $this->mapper->expects($this->never())->method('findUpdatedBatch');
         $this->expectException(\RuntimeException::class);
-        (new UpdatedItemsResponse($this->mapper, $db, $this->request))->createResponse('alice', 3, 0, 123);
+        (new UpdatedItemsResponse($this->mapper, $db, $this->request, $this->userManager))->createResponse('alice', 3, 0, 123);
     }
 
     public function testInvalidTypeDoesNotStartTransaction(): void
     {
         $this->db->expects($this->never())->method('beginTransaction');
         $this->expectException(ServiceValidationException::class);
-        (new UpdatedItemsResponse($this->mapper, $this->db, $this->request))
+        (new UpdatedItemsResponse($this->mapper, $this->db, $this->request, $this->userManager))
             ->createResponse('alice', -1, 0, 123);
     }
 
@@ -302,7 +329,7 @@ class UpdatedItemsResponseTest extends TestCase
         $db->expects($this->never())->method('beginTransaction');
         $db->expects($this->never())->method('rollBack');
         $this->expectException(\RuntimeException::class);
-        (new UpdatedItemsResponse($this->mapper, $db, $this->request))
+        (new UpdatedItemsResponse($this->mapper, $db, $this->request, $this->userManager))
             ->createResponse('alice', ListType::ALL_ITEMS, 0, 123);
     }
 }

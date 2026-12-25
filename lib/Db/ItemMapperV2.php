@@ -434,6 +434,28 @@ class ItemMapperV2 extends NewsMapperV2
     }
 
     /**
+     * IDs of the users who shared any of the user's items updated since the given time.
+     * @return string[]
+     */
+    public function findUpdatedSharers(string $userId, int $updatedSince): array
+    {
+        $builder = $this->db->getQueryBuilder();
+        $builder->selectDistinct('items.shared_by')
+            ->from($this->tableName, 'items')
+            ->innerJoin('items', FeedMapperV2::TABLE_NAME, 'feeds', 'items.feed_id = feeds.id')
+            ->andWhere('items.shared_by IS NOT NULL')
+            ->andWhere('items.last_modified >= :updatedSince')
+            ->andWhere('feeds.deleted_at = 0')
+            ->andWhere('feeds.user_id = :userId')
+            ->setParameters(['updatedSince' => $updatedSince, 'userId' => $userId]);
+        $result = $builder->executeQuery();
+        $sharers = $result->fetchFirstColumn();
+        $result->closeCursor();
+
+        return $sharers;
+    }
+
+    /**
      * Bounded, descending-ID pages for a single repeatable-read snapshot.
      * @return Item[]
      */

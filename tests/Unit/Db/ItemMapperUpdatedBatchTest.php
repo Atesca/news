@@ -73,6 +73,34 @@ class ItemMapperUpdatedBatchTest extends MapperTestUtility
         ];
     }
 
+    public function testFindUpdatedSharers(): void
+    {
+        $conditions = [];
+        $this->db->method('getQueryBuilder')->willReturn($this->builder);
+        $this->builder->expects($this->once())->method('selectDistinct')->with('items.shared_by')->willReturnSelf();
+        $this->builder->method('from')->with('news_items', 'items')->willReturnSelf();
+        $this->builder->method('innerJoin')
+            ->with('items', 'news_feeds', 'feeds', 'items.feed_id = feeds.id')->willReturnSelf();
+        $this->builder->method('andWhere')->willReturnCallback(function ($condition) use (&$conditions) {
+            $conditions[] = $condition;
+            return $this->builder;
+        });
+        $this->builder->expects($this->once())->method('setParameters')
+            ->with(['updatedSince' => 123456, 'userId' => 'alice'])->willReturnSelf();
+        $this->builder->method('executeQuery')->willReturn($this->cursor);
+        $this->cursor->method('fetchFirstColumn')->willReturn(['bob']);
+
+        $mapper = new ItemMapperV2($this->db, $this->createMock(Time::class));
+
+        $this->assertSame(['bob'], $mapper->findUpdatedSharers('alice', 123456));
+        $this->assertSame([
+            'items.shared_by IS NOT NULL',
+            'items.last_modified >= :updatedSince',
+            'feeds.deleted_at = 0',
+            'feeds.user_id = :userId',
+        ], $conditions);
+    }
+
     /** @dataProvider invalidBatchSizes */
     public function testInvalidBatchSize(int $size): void
     {

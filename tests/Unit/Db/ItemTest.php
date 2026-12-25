@@ -80,6 +80,8 @@ class ItemTest extends TestCase
         $item->setMediaThumbnail('https://i2.ytimg.com/vi/E6B3uvhrcQk/hqdefault.jpg');
         $item->setMediaDescription('The best video ever');
         $item->setRtl(true);
+        $item->setSharedBy('sender');
+        $item->setSharedByDisplayName('Mr. Sender');
         $item->setFeedId(1);
         $item->setUnread(true);
         $item->setStarred(true);
@@ -108,6 +110,8 @@ class ItemTest extends TestCase
             'filtered' => false,
             'lastModified' => 1111111111,
             'rtl' => true,
+            'sharedBy' => 'sender',
+            'sharedByDisplayName' => 'Mr. Sender',
             'fingerprint' => 'fingerprint',
             'contentHash' => 'contentHash'
             ],

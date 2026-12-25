@@ -19,6 +19,7 @@ use OCA\News\Db\ListType;
 use OCA\News\Service\Exceptions\ServiceConflictException;
 use OCA\News\Service\Exceptions\ServiceValidationException;
 use OCA\News\Service\ItemServiceV2;
+use OCA\News\Service\ShareService;
 use OCA\News\Service\UpdatedItemsResponse;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\AppFramework\Http\JSONResponse;
@@ -44,7 +45,8 @@ class ItemApiController extends ApiController
         IRequest $request,
         ?IUserSession $userSession,
         private ItemServiceV2 $itemService,
-        private UpdatedItemsResponse $updatedItemsResponse
+        private UpdatedItemsResponse $updatedItemsResponse,
+        private ShareService $shareService
     ) {
         parent::__construct($request, $userSession);
     }
@@ -110,6 +112,8 @@ class ItemApiController extends ApiController
                 );
                 break;
         }
+
+        $items = $this->shareService->mapSharedByDisplayNames($items);
 
         return new JSONResponse(['items' => $this->serialize($items)]);
     }
