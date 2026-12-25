@@ -294,9 +294,14 @@ The following attributes are **not sanitized** meaning: including them in your w
       "added": 1367063790,
       "folderId": 4,
       "unreadCount": 9,
+      "starredCount": 2, // number of starred items in this feed
       "nextUpdateTime": 2071387335,
       "ordering": 0, // 0 means no special ordering, 1 means oldest first, 2 newest first, new in 5.1.0
       "link": "http://theoatmeal.com/",
+      "fullTextEnabled": false, // true if the full article text is fetched from the website
+      "preventUpdate": false, // true if the feed is excluded from updates
+      "hasFilter": false, // true if a filter is set for the feed
+      "maxUnreadAge": 0, // new in 30.0.0, items older than this number of days are marked as read, 0 disables it
       "pinned": true // if a feed should be sorted before other feeds, added in 6.0.3,
       "updateErrorCount": 0, // added in 8.6.0, 0 if no errors occurred during the last update,
                              // otherwise is incremented for each failed update.

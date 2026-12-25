@@ -48,6 +48,8 @@ class FeedTest extends TestCase
     public function testToAPI()
     {
         $feed = $this->createFeed();
+        $feed->setPreventUpdate(true);
+        $feed->setHasFilter(true);
 
         $this->assertEquals(
             [
@@ -65,7 +67,11 @@ class FeedTest extends TestCase
                 'lastUpdateError' => 'hi',
                 'items' => [],
                 'nextUpdateTime' => '',
-                'maxUnreadAge' => 7
+                'maxUnreadAge' => 7,
+                'starredCount' => null,
+                'fullTextEnabled' => true,
+                'preventUpdate' => true,
+                'hasFilter' => true
             ],
             $feed->toAPI()
         );

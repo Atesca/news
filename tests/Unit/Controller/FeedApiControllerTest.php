@@ -124,6 +124,11 @@ class FeedApiControllerTest extends TestCase
             ->with($this->equalTo($this->userID))
             ->will($this->returnValue($feeds));
 
+        $this->filterService->expects($this->once())
+            ->method('populateFeedsHasFilter')
+            ->with($this->userID, $feeds)
+            ->willReturnCallback(fn (string $userId, array $feeds) => $feeds[0]->setHasFilter(true));
+
         $response = $this->class->index();
 
         $this->assertEquals(
@@ -134,6 +139,7 @@ class FeedApiControllerTest extends TestCase
             ],
             $response->getData()
         );
+        $this->assertTrue($response->getData()['feeds'][0]['hasFilter']);
     }
 
 

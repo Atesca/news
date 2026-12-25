@@ -55,10 +55,12 @@ class FeedApiController extends ApiController
     #[NoAdminRequired]
     public function index(): JSONResponse
     {
+        $feeds = $this->feedService->findAllForUser($this->getUserId());
+        $this->filterService->populateFeedsHasFilter($this->getUserId(), $feeds);
 
         $result = [
             'starredCount' => count($this->itemService->starred($this->getUserId())),
-            'feeds' => $this->serialize($this->feedService->findAllForUser($this->getUserId()))
+            'feeds' => $this->serialize($feeds)
         ];
 
         try {

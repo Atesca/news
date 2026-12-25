@@ -6,6 +6,7 @@ You can also check [on GitHub](https://github.com/nextcloud/news/releases), the 
 
 # Unreleased
 ### Added
+- Return `starredCount`, `fullTextEnabled`, `preventUpdate` and `hasFilter` of a feed in the API v1-2 and v1-3
 
 ### Changed
 

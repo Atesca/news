@@ -747,7 +747,11 @@ class Feed extends Entity implements IAPI, \JsonSerializable
                 'lastUpdateError',
                 'items',
                 'nextUpdateTime',
-                'maxUnreadAge'
+                'maxUnreadAge',
+                'starredCount',
+                'fullTextEnabled',
+                'preventUpdate',
+                'hasFilter'
             ]
         );
     }
